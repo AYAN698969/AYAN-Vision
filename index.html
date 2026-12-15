@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>AYAN Vision</title>
+<style>
+:root{--acc:#59e3ff;--acc2:#8b7bff;--glass:rgba(13,17,28,.72);--line:rgba(255,255,255,.16);--ink:#f4f8ff;--mut:#b9c6dd}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#shade{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,10,.45));pointer-events:none}
+#world{position:fixed;inset:0;perspective:900px}
+.panel{position:absolute;width:min(86vw,430px);background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:12px 14px 14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.5);touch-action:none;will-change:transform}
+.panel.held{outline:2px solid var(--acc)}
+.panel h3{margin:0;font-size:15px;letter-spacing:.04em;color:var(--mut);text-transform:uppercase}
+.grab{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:grab;padding:2px 0 8px}
+.grab .dots{width:64px;height:5px;border-radius:9px;background:rgba(255,255,255,.35)}
+.x{border:0;background:rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:50%;font-size:17px}
+.big{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.sub{color:var(--mut);font-size:15px}
+.scr{aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
+.scr iframe{width:100%;height:100%;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.btn,input,textarea,select{font:600 15px system-ui;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+button.btn:active{transform:scale(.96);background:var(--acc);color:#00131c}
+input,textarea{width:100%;font-weight:500}
+textarea{height:130px;resize:none}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc button{padding:15px 0;font-size:19px}
+#calcOut{font-size:36px;font-weight:800;text-align:right;padding:8px 4px;min-height:58px;word-break:break-all}
+.links{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.links a{color:var(--ink);text-decoration:none;font-size:13px}
+.links i{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;border-radius:18px;background:rgba(255,255,255,.12);font-size:26px;font-style:normal}
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:50}
+.chip{background:rgba(0,0,0,.55);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;backdrop-filter:blur(8px)}
+.chip b{color:var(--acc)}
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:6px;background:rgba(10,14,24,.72);border:1px solid var(--line);border-radius:26px;padding:8px;backdrop-filter:blur(16px);max-width:96vw;overflow-x:auto;scrollbar-width:none}
+#dock::-webkit-scrollbar{display:none}
+#dock button{flex:0 0 auto;width:56px;height:56px;border:0;border-radius:19px;background:rgba(255,255,255,.09);font-size:25px;color:#fff}
+#dock button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#00131c}
+#dock button small{display:block;font-size:9px;font-weight:700;margin-top:1px}
+#cursor{position:fixed;width:34px;height:34px;margin:-17px;border:3px solid var(--acc);border-radius:50%;z-index:60;pointer-events:none;display:none;box-shadow:0 0 18px var(--acc)}
+#cursor.pinch{background:rgba(89,227,255,.45);transform:scale(.72)}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.78);border:1px solid var(--line);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;z-index:70;white-space:nowrap;font-weight:700}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#start{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(90% 70% at 50% 30%,#173a5e,#05070f 70%);padding:22px;text-align:center}
+#start h1{font-size:52px;margin:0;letter-spacing:-.03em}
+#start h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#start p{color:var(--mut);max-width:420px;margin:12px auto 22px}
+#go{font-size:20px;font-weight:800;border:0;border-radius:999px;padding:17px 42px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#00131c}
+.feat{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.feat span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mut)}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-weight:600}
+.switch{width:56px;height:32px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);position:relative}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--acc)}.switch.on::after{left:27px;background:#00131c}
+#shotView{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.9);display:none;place-items:center;padding:20px;text-align:center}
+#shotView img{max-width:92vw;max-height:72vh;border-radius:18px}
+</style></head><body>
+<video id="cam" autoplay playsinline muted></video><div id="shade"></div>
+<div id="world"></div>
+<div id="hud"><div class="chip">👁 AYAN Vision</div><div class="chip"><b id="fps">-- FPS</b> · <span id="hudClock">--:--</span> · <span id="batt">🔋--%</span></div></div>
+<div id="cursor"></div><div id="toast"></div>
+<nav id="dock"></nav>
+<div id="shotView"><div><img id="shotImg"><div class="row" style="justify-content:center"><a id="shotDl" class="btn" download="ayan-vision.jpg" style="text-decoration:none">⬇ Save photo</a><button class="btn" onclick="shotView.style.display='none'">Close</button></div></div></div>
+<div id="start"><div>
+<div style="font-size:64px">🥽</div><h1>AYAN <span>Vision</span></h1>
+<p>Your room becomes the screen. Floating glass panels, hand control, YouTube, weather, notes and more — tuned to stay fast on your phone.</p>
+<button id="go">▶ Start Vision</button>
+<div class="feat"><span>✋ Hand tracking</span><span>⚡ High FPS mode</span><span>📺 Floating YouTube</span><span>📸 Snapshot</span><span>🔦 Torch</span></div>
+<p style="font-size:13px">Camera permission is needed. Nothing is uploaded — everything runs on your phone.</p>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=s=>document.querySelector(s), world=$('#world');
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)};
+let stream=null,quality=localStorage.avQ||'balanced',handOn=false,torchOn=false,zTop=10;
+const QUAL={low:{w:640,h:480,label:'Low · fastest'},balanced:{w:960,h:720,label:'Balanced'},high:{w:1280,h:720,label:'High · sharp'}};
+async function startCam(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const q=QUAL[quality];
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:60}},audio:false});
+  $('#cam').srcObject=stream;
+}
+$('#go').onclick=async()=>{
+  try{await startCam();$('#start').style.display='none';
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+    openApp('clock');openApp('yt');toast('Welcome to AYAN Vision ✨');
+  }catch(e){alert('Camera permission is needed. Please allow camera and try again.')}
+};
+/* ---------- FPS meter + adaptive hand skip ---------- */
+let frames=0,fps=60,lastT=performance.now();
+(function loop(t){frames++;if(t-lastT>=500){fps=Math.round(frames*1000/(t-lastT));frames=0;lastT=t;$('#fps').textContent=fps+' FPS'}requestAnimationFrame(loop)})(performance.now());
+setInterval(()=>{const d=new Date();$('#hudClock').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})},1000);
+if(navigator.getBattery)navigator.getBattery().then(b=>{const f=()=>$('#batt').textContent='🔋'+Math.round(b.level*100)+'%';f();b.onlevelchange=f});
+/* ---------- Panels ---------- */
+const APPS={
+ clock:{icon:'🕐',name:'Clock',html:()=>`<div class="big" id="ckT">--:--</div><div class="sub" id="ckD"></div><div class="row"><button class="btn" id="swBtn">⏱ Stopwatch 00:00</button></div>`,
+  init:p=>{const f=()=>{const d=new Date();p.querySelector('#ckT').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});p.querySelector('#ckD').textContent=d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})};f();p._iv=setInterval(f,500);
+   let s=0,run=null;const b=p.querySelector('#swBtn');b.onclick=()=>{if(run){clearInterval(run);run=null}else{run=setInterval(()=>{s++;b.textContent='⏱ '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)}}}},
+ yt:{icon:'📺',name:'YouTube',html:()=>`<div class="scr"><iframe id="ytF" src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe></div>
+   <div class="row"><input id="ytIn" placeholder="Paste YouTube link or video ID"><button class="btn" id="ytGo">Play</button></div>`,
+  init:p=>{p.querySelector('#ytGo').onclick=()=>{const v=p.querySelector('#ytIn').value.trim();const m=v.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{6,})/)||v.match(/^([\w-]{6,})$/);if(m)p.querySelector('#ytF').src='https://www.youtube-nocookie.com/embed/'+m[1]+'?autoplay=1';else toast('Link ta bujhlam na')}}},
+ weather:{icon:'🌦',name:'Weather',html:()=>`<div class="big" id="wxT">--°</div><div class="sub" id="wxD">Loading weather…</div>`,
+  init:p=>{const load=(la,lo)=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`).then(r=>r.json()).then(j=>{p.querySelector('#wxT').textContent=Math.round(j.current.temperature_2m)+'°C';p.querySelector('#wxD').textContent=`Humidity ${j.current.relative_humidity_2m}% · Wind ${Math.round(j.current.wind_speed_10m)} km/h`}).catch(()=>p.querySelector('#wxD').textContent='Weather load holo na');
+   navigator.geolocation?navigator.geolocation.getCurrentPosition(g=>load(g.coords.latitude,g.coords.longitude),()=>load(23.81,90.41),{timeout:4000}):load(23.81,90.41)}},
+ notes:{icon:'📝',name:'Notes',html:()=>`<textarea id="nt" placeholder="Write something…">${localStorage.avNote||''}</textarea><div class="sub">Saved automatically on this phone</div>`,
+  init:p=>p.querySelector('#nt').oninput=e=>localStorage.avNote=e.target.value},
+ calc:{icon:'🧮',name:'Calculator',html:()=>`<div id="calcOut">0</div><div class="calc">${['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='].map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div>`,
+  init:p=>{let e='';const o=p.querySelector('#calcOut');p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+   if(k==='C')e='';else if(k==='⌫')e=e.slice(0,-1);else if(k==='='){try{e=String(Function('return ('+e.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')+')')())}catch(_){e='Error'}}
+   else e=(e==='Error'?'':e)+k;o.textContent=e||'0'})}},
+ links:{icon:'🌐',name:'Apps',html:()=>`<div class="links">${[['▶️','YouTube','https://youtube.com'],['🔍','Google','https://google.com'],['💬','WhatsApp','https://web.whatsapp.com'],['📘','Facebook','https://facebook.com'],['📸','Instagram','https://instagram.com'],['🎵','TikTok','https://tiktok.com'],['🐙','GitHub','https://github.com'],['🤖','Roblox','https://roblox.com']].map(l=>`<a href="${l[2]}" target="_blank"><i>${l[0]}</i>${l[1]}</a>`).join('')}</div>`},
+ settings:{icon:'⚙️',name:'Settings',html:()=>`
+   <label class="set">✋ Hand tracking <button class="switch" id="swHand"></button></label>
+   <label class="set">🔦 Torch <button class="switch" id="swTorch"></button></label>
+   <label class="set">🎥 Camera quality <select id="selQ">${Object.entries(QUAL).map(([k,v])=>`<option value="${k}" ${k===quality?'selected':''}>${v.label}</option>`).join('')}</select></label>
+   <div class="sub" style="margin-top:10px">Tip: Low quality = highest FPS. Pinch your fingers to grab panels with your hand.</div>`,
+  init:p=>{const h=p.querySelector('#swHand');h.classList.toggle('on',handOn);h.onclick=()=>{handOn=!handOn;h.classList.toggle('on',handOn);toast(handOn?'Hand tracking ON ✋':'Hand tracking OFF');if(handOn)initHands()};
+   const t=p.querySelector('#swTorch');t.classList.toggle('on',torchOn);t.onclick=async()=>{try{const tr=stream.getVideoTracks()[0];torchOn=!torchOn;await tr.applyConstraints({advanced:[{torch:torchOn}]});t.classList.toggle('on',torchOn)}catch(_){toast('Torch ei phone e support kore na')}};
+   p.querySelector('#selQ').onchange=async e=>{quality=e.target.value;localStorage.avQ=quality;await startCam();toast('Quality: '+QUAL[quality].label)}}}
+};
+const open={};
+function openApp(id){
+  if(open[id]){open[id].style.zIndex=++zTop;return}
+  const a=APPS[id],p=document.createElement('section');p.className='panel';p.dataset.app=id;
+  const n=Object.keys(open).length;
+  p.style.left=Math.min(innerWidth-320,24+n*36)+'px';p.style.top=(84+n*30)+'px';p.style.zIndex=++zTop;
+  p.innerHTML=`<div class="grab"><h3>${a.icon} ${a.name}</h3><div class="dots"></div><button class="x">✕</button></div>`+a.html();
+  world.appendChild(p);open[id]=p;dockBtn(id,true);
+  p.querySelector('.x').onclick=()=>{clearInterval(p._iv);p.remove();delete open[id];dockBtn(id,false)};
+  drag(p,p.querySelector('.grab'));
+  if(a.init)a.init(p);
+}
+function drag(p,handle){
+  let sx,sy,ox,oy,on=false;
+  handle.addEventListener('pointerdown',e=>{if(e.target.classList.contains('x'))return;on=true;sx=e.clientX;sy=e.clientY;ox=p.offsetLeft;oy=p.offsetTop;p.style.zIndex=++zTop;p.classList.add('held');handle.setPointerCapture(e.pointerId)});
+  handle.addEventListener('pointermove',e=>{if(!on)return;p.style.left=Math.max(-40,Math.min(innerWidth-80,ox+e.clientX-sx))+'px';p.style.top=Math.max(44,Math.min(innerHeight-120,oy+e.clientY-sy))+'px'});
+  handle.addEventListener('pointerup',()=>{on=false;p.classList.remove('held')});
+}
+/* dock */
+const dock=$('#dock');
+function dockBtn(id,on){const b=dock.querySelector(`[data-d="${id}"]`);if(b)b.classList.toggle('on',on)}
+Object.entries(APPS).forEach(([id,a])=>{const b=document.createElement('button');b.dataset.d=id;b.innerHTML=a.icon+`<small>${a.name}</small>`;b.onclick=()=>open[id]?open[id].querySelector('.x').click():openApp(id);dock.appendChild(b)});
+const snapB=document.createElement('button');snapB.innerHTML='📸<small>Photo</small>';snapB.onclick=snapshot;dock.appendChild(snapB);
+function snapshot(){
+  const v=$('#cam'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  const x=c.getContext('2d');x.drawImage(v,0,0);
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,c.height-54,c.width,54);
+  x.fillStyle='#59e3ff';x.font='bold 30px system-ui';x.fillText('👁 AYAN Vision · '+new Date().toLocaleString(),18,c.height-17);
+  const url=c.toDataURL('image/jpeg',.9);$('#shotImg').src=url;$('#shotDl').href=url;$('#shotView').style.display='grid';
+}
+/* gyro parallax (light, transform only) */
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const x=Math.max(-14,Math.min(14,e.gamma*.35)),y=Math.max(-10,Math.min(10,(e.beta-45)*.25));world.style.transform=`translate(${-x}px,${-y}px)`});
+/* ---------- Hand tracking: small frame, adaptive skip = high FPS ---------- */
+let hands=null,handBusy=false,skip=1,frameNo=0,grabbed=null,grabDX=0,grabDY=0;
+const det=document.createElement('canvas');det.width=320;det.height=240;
+function initHands(){
+  if(hands||typeof Hands==='undefined'){if(typeof Hands==='undefined')toast('Hand tracking load holo na');return}
+  hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f});
+  hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+  hands.onResults(onHand);requestAnimationFrame(handLoop);
+}
+async function handLoop(){
+  requestAnimationFrame(handLoop);
+  if(!handOn||handBusy||!stream)return;
+  skip=fps<24?3:fps<40?2:1;              /* phone slow hole detection komiye FPS bachai */
+  if(++frameNo%skip)return;
+  handBusy=true;
+  const x=det.getContext('2d');x.drawImage($('#cam'),0,0,320,240);
+  try{await hands.send({image:det})}catch(_){}
+  handBusy=false;
+}
+function onHand(res){
+  const cur=$('#cursor'),lm=res.multiHandLandmarks&&res.multiHandLandmarks[0];
+  if(!lm){cur.style.display='none';grabbed=null;return}
+  const tip=lm[8],thumb=lm[4];
+  const cx=(1-tip.x)*innerWidth,cy=tip.y*innerHeight;   /* mirror */
+  cur.style.display='block';cur.style.left=cx+'px';cur.style.top=cy+'px';
+  const pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
+  cur.classList.toggle('pinch',pinch);
+  if(pinch&&!grabbed){
+    const el=document.elementFromPoint(cx,cy),p=el&&el.closest('.panel');
+    if(p){grabbed=p;grabDX=cx-p.offsetLeft;grabDY=cy-p.offsetTop;p.style.zIndex=++zTop;p.classList.add('held')}
+    else if(el&&el.closest('#dock button'))el.closest('#dock button').click();
+  }
+  if(pinch&&grabbed){grabbed.style.left=(cx-grabDX)+'px';grabbed.style.top=Math.max(44,cy-grabDY)+'px'}
+  if(!pinch&&grabbed){grabbed.classList.remove('held');grabbed=null}
+}
+</script></body></html>
