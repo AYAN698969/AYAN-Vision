@@ -83,7 +83,7 @@ async function startCam(){
   $('#cam').srcObject=stream;
 }
 $('#go').onclick=async()=>{
-  try{await startCam();$('#start').style.display='none';
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission().catch(()=>{});await startCam();$('#start').style.display='none';
     if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
     openApp('clock');openApp('yt');toast('Welcome to AYAN Vision ✨');
   }catch(e){alert('Camera permission is needed. Please allow camera and try again.')}
@@ -125,7 +125,7 @@ function openApp(id){
   if(open[id]){open[id].style.zIndex=++zTop;return}
   const a=APPS[id],p=document.createElement('section');p.className='panel';p.dataset.app=id;
   const n=Object.keys(open).length;
-  p.style.left=Math.min(innerWidth-320,24+n*36)+'px';p.style.top=(84+n*30)+'px';p.style.zIndex=++zTop;
+  p.dataset.wy=camYaw+(n-0.5)*16;p.dataset.wp=camPitch+(n? -4:6);p.style.zIndex=++zTop;place(p);
   p.innerHTML=`<div class="grab"><h3>${a.icon} ${a.name}</h3><div class="dots"></div><button class="x">✕</button></div>`+a.html();
   world.appendChild(p);open[id]=p;dockBtn(id,true);
   p.querySelector('.x').onclick=()=>{clearInterval(p._iv);p.remove();delete open[id];dockBtn(id,false)};
@@ -135,7 +135,7 @@ function openApp(id){
 function drag(p,handle){
   let sx,sy,ox,oy,on=false;
   handle.addEventListener('pointerdown',e=>{if(e.target.classList.contains('x'))return;on=true;sx=e.clientX;sy=e.clientY;ox=p.offsetLeft;oy=p.offsetTop;p.style.zIndex=++zTop;p.classList.add('held');handle.setPointerCapture(e.pointerId)});
-  handle.addEventListener('pointermove',e=>{if(!on)return;p.style.left=Math.max(-40,Math.min(innerWidth-80,ox+e.clientX-sx))+'px';p.style.top=Math.max(44,Math.min(innerHeight-120,oy+e.clientY-sy))+'px'});
+  handle.addEventListener('pointermove',e=>{if(!on)return;setWorld(p,ox+e.clientX-sx+p.offsetWidth/2,oy+e.clientY-sy+p.offsetHeight/2);place(p)});
   handle.addEventListener('pointerup',()=>{on=false;p.classList.remove('held')});
 }
 /* dock */
@@ -150,8 +150,31 @@ function snapshot(){
   x.fillStyle='#59e3ff';x.font='bold 30px system-ui';x.fillText('👁 AYAN Vision · '+new Date().toLocaleString(),18,c.height-17);
   const url=c.toDataURL('image/jpeg',.9);$('#shotImg').src=url;$('#shotDl').href=url;$('#shotView').style.display='grid';
 }
-/* gyro parallax (light, transform only) */
-addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const x=Math.max(-14,Math.min(14,e.gamma*.35)),y=Math.max(-10,Math.min(10,(e.beta-45)*.25));world.style.transform=`translate(${-x}px,${-y}px)`});
+/* ---------- WORLD-ANCHORED panels: stay where you put them ----------
+   Panel has a fixed direction in the room (yaw/pitch degrees).
+   Turn the phone away and it leaves the screen; turn back, it is there. */
+let camYaw=0,camPitch=0,tYaw=0,tPitch=0,orientOK=false;
+const wrap180=d=>((d+540)%360)-180, pxDeg=()=>innerWidth/62;
+function setWorld(p,cx,cy){p.dataset.wy=camYaw+(cx-innerWidth/2)/pxDeg();p.dataset.wp=camPitch+(innerHeight/2-cy)/pxDeg()}
+function place(p){
+  const dx=wrap180(+p.dataset.wy-camYaw),dy=+p.dataset.wp-camPitch;
+  const x=innerWidth/2+dx*pxDeg()-p.offsetWidth/2, y=innerHeight/2-dy*pxDeg()-p.offsetHeight/2;
+  p.style.left=x+'px';p.style.top=y+'px';
+  p.style.transform=`rotateY(${Math.max(-38,Math.min(38,dx*.55))}deg) scale(${Math.max(.55,Math.cos(dx*Math.PI/180))})`;
+  p.style.visibility=(Math.abs(dx)>78||Math.abs(dy)>62)?'hidden':'visible';
+}
+addEventListener('deviceorientation',e=>{
+  if(e.alpha==null)return;orientOK=true;
+  tYaw=e.alpha;tPitch=Math.max(-80,Math.min(80,(e.beta||90)-90));
+});
+(function anchorLoop(){
+  requestAnimationFrame(anchorLoop);
+  camYaw+=wrap180(tYaw-camYaw)*.35;camPitch+=(tPitch-camPitch)*.35;
+  for(const id in open)if(!open[id].classList.contains('held'))place(open[id]);
+})();
+const recB=document.createElement('button');recB.innerHTML='🎯<small>Center</small>';
+recB.onclick=()=>{let i=0;for(const id in open){const p=open[id];p.dataset.wy=camYaw+(i++-.5)*16;p.dataset.wp=camPitch;place(p)}toast('Panels brought in front 🎯')};
+dock.appendChild(recB);
 /* ---------- Hand tracking: small frame, adaptive skip = high FPS ---------- */
 let hands=null,handBusy=false,skip=1,frameNo=0,grabbed=null,grabDX=0,grabDY=0;
 const det=document.createElement('canvas');det.width=320;det.height=240;
@@ -184,7 +207,7 @@ function onHand(res){
     if(p){grabbed=p;grabDX=cx-p.offsetLeft;grabDY=cy-p.offsetTop;p.style.zIndex=++zTop;p.classList.add('held')}
     else if(el&&el.closest('#dock button'))el.closest('#dock button').click();
   }
-  if(pinch&&grabbed){grabbed.style.left=(cx-grabDX)+'px';grabbed.style.top=Math.max(44,cy-grabDY)+'px'}
+  if(pinch&&grabbed){setWorld(grabbed,cx-grabDX+grabbed.offsetWidth/2,cy-grabDY+grabbed.offsetHeight/2);place(grabbed)}
   if(!pinch&&grabbed){grabbed.classList.remove('held');grabbed=null}
 }
 </script></body></html>
